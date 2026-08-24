@@ -1,0 +1,26 @@
+[project]
+name = "archlinux-installer"
+version = "0.1.0"
+description = "Arch Linux Installer"
+readme = "README.md"
+authors = [
+    { name = "JFortun", email = "josemanuelfortunromero@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = []
+
+[project.scripts]
+archlinux-installer-build = "archlinux_installer.build:main"
+
+[dependency-groups]
+dev = [
+    "ruff>=0.16.4,<0.17.0",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[build-system]
+requires = ["uv_build>=0.12.5,<0.13.0"]
+build-backend = "uv_build"
