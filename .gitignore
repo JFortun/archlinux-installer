@@ -10,3 +10,9 @@ Thumbs.db
 
 # temporary files
 tmp/
+dev/logs/
+
+# Python build artifacts
+dist/
+__pycache__/
+*.py[cod]
