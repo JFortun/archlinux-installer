@@ -15,7 +15,7 @@ This is an opinionated, two-stage Arch Linux installer. It builds a self-contain
 - Use Python 3.14 and `uv`.
 - Build the required installer artifact with: `uv run --with-editable . python -m archlinux_installer.build`
 - Run the configured static check with: `uv run ruff check .`
-- There is no tracked CI configuration or unit-test suite. For changes affecting installer behavior or packaged resources, use the disposable VM validation when the required host environment is available: `python3 dev/vm.py install`
+- The manual release workflow is [`release.yml`](.github/workflows/release.yml). For changes affecting installer behavior or packaged resources, use the disposable VM validation.
 - Rebuild [`dist/archlinux-installer.pyz`](dist/archlinux-installer.pyz) after every source or resource change; both stages intentionally reject source-tree execution.
 
 ## Safety-critical behavior

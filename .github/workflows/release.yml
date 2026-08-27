@@ -1,0 +1,81 @@
+name: Publish installer
+
+run-name: Publish v${{ inputs.major }}.${{ inputs.minor }}.${{ inputs.patch }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      major:
+        description: Major version number
+        required: true
+        type: number
+      minor:
+        description: Minor version number
+        required: true
+        type: number
+      patch:
+        description: Patch version number
+        required: true
+        type: number
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out release commit
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v7.0.0
+        with:
+          python-version: "3.14"
+
+      - name: Validate and publish
+        shell: python
+        env:
+          MAJOR: ${{ inputs.major }}
+          MINOR: ${{ inputs.minor }}
+          PATCH: ${{ inputs.patch }}
+          GH_TOKEN: ${{ github.token }}
+          PYTHONPATH: src
+        run: |
+          import os
+          import re
+          import subprocess
+          import sys
+          import zipfile
+          from pathlib import Path
+
+          def run(*command):
+              subprocess.run(command, check=True)
+
+          if os.environ["GITHUB_REF"] != "refs/heads/main":
+              sys.exit("error: releases must be dispatched from main")
+
+          parts = (os.environ["MAJOR"], os.environ["MINOR"], os.environ["PATCH"])
+          if any(not re.fullmatch(r"0|[1-9][0-9]*", part) for part in parts):
+              sys.exit("error: version parts must be non-negative integers without leading zeroes")
+
+          tag = f"v{'.'.join(parts)}"
+          result = subprocess.run(
+              ["git", "ls-remote", "--exit-code", "--refs", "origin", f"refs/tags/{tag}"],
+              stdout=subprocess.DEVNULL,
+          )
+          if result.returncode == 0:
+              sys.exit(f"error: tag already exists: {tag}")
+          if result.returncode != 2:
+              sys.exit(f"error: unable to determine tag state for {tag}")
+
+          run("python", "-m", "archlinux_installer.build")
+
+          installer = Path("dist/archlinux-installer.pyz")
+          if not installer.is_file() or not zipfile.is_zipfile(installer):
+              sys.exit(f"error: invalid installer archive: {installer}")
+
+          run("gh", "release", "create", tag, str(installer), "--target", os.environ["GITHUB_SHA"],
+              "--title", tag, "--generate-notes")
